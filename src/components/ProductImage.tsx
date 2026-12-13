@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ImageOff } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
 
 interface ProductImageProps {
   imageId?: string | null;
@@ -10,27 +9,13 @@ interface ProductImageProps {
 }
 
 export const ProductImage: React.FC<ProductImageProps> = ({
-  imageId,
   imageUrl,
   alt,
   className = '',
 }) => {
-  const { imageUrls, imagesReady } = useStore();
   const [failed, setFailed] = useState(false);
 
-  const indexedSrc = imageId ? imageUrls[imageId] : undefined;
-  const resolvedSrc = indexedSrc || imageUrl || undefined;
-
-  if (imageId && !indexedSrc && !imagesReady && !imageUrl) {
-    return (
-      <div
-        className={`animate-pulse bg-[#EFEAE1] ${className}`}
-        aria-label={`Loading ${alt}`}
-      />
-    );
-  }
-
-  if (!resolvedSrc || failed) {
+  if (!imageUrl || failed) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-[#F3EFE8] text-[#78716C] px-3 text-center ${className}`}
@@ -46,7 +31,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
 
   return (
     <img
-      src={resolvedSrc}
+      src={imageUrl}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

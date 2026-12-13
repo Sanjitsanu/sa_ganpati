@@ -8,12 +8,10 @@ import React, {
 } from 'react';
 import {
   STARTER_FALLBACK_PRODUCTS,
+  clearLegacyAdminLocalData,
   loadCart,
   loadCustomerDetails,
-  loadLegacyBrowserProducts,
-  loadLegacyIndexedDbImageRecords,
   loadSettings,
-  mergeCatalogProducts,
   saveCart,
   saveCustomerDetails,
 } from '../services/localStore';
@@ -53,8 +51,6 @@ interface StoreContextValue {
   cart: CartItem[];
   customer: CustomerDetails;
   privateSpaceInfo: PrivateSpaceInfo;
-  imageUrls: Record<string, string>;
-  imagesReady: boolean;
   addToCart: (productId: string, quantity: number) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
@@ -67,8 +63,8 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [products, setProducts] = useState<Product[]>(() =>
-    mergeCatalogProducts(STARTER_FALLBACK_PRODUCTS, loadLegacyBrowserProducts())
+  const [products, setProducts] = useState<Product[]>(
+    () => [...STARTER_FALLBACK_PRODUCTS]
   );
   const [catalogLoading, setCatalogLoading] = useState<boolean>(true);
   const [settings] = useState<ShopSettings>(() => loadSettings());
@@ -79,61 +75,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [privateSpaceInfo, setPrivateSpaceInfo] = useState<PrivateSpaceInfo>(
     DEFAULT_PRIVATE_SPACE_FALLBACK
   );
-  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
-  const [imagesReady, setImagesReady] = useState<boolean>(false);
-
-  const refreshImageUrls = useCallback(async () => {
-    try {
-      const records = await loadLegacyIndexedDbImageRecords();
-      setImageUrls((prev) => {
-        Object.values(prev).forEach((url) => URL.revokeObjectURL(url));
-        const next: Record<string, string> = {};
-        for (const rec of records) {
-          if (rec.blob) {
-            next[rec.id] = URL.createObjectURL(rec.blob);
-          }
-        }
-        return next;
-      });
-    } catch {
-      // Ignore IndexedDB unavailability
-    } finally {
-      setImagesReady(true);
-    }
-  }, []);
 
   const refreshCatalog = useCallback(async () => {
     try {
       const result = await fetchPublicCatalogApi();
       const serverProducts = result.products;
-      const legacy = loadLegacyBrowserProducts();
-      setProducts(mergeCatalogProducts(serverProducts, legacy));
+      if (serverProducts.length > 0) {
+        setProducts(
+          [...serverProducts].sort((a, b) => b.createdAt - a.createdAt)
+        );
+      } else {
+        setProducts([...STARTER_FALLBACK_PRODUCTS]);
+      }
     } catch {
-      setProducts(
-        mergeCatalogProducts(
-          STARTER_FALLBACK_PRODUCTS,
-          loadLegacyBrowserProducts()
-        )
-      );
+      setProducts([...STARTER_FALLBACK_PRODUCTS]);
     } finally {
       setCatalogLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refreshImageUrls();
+    clearLegacyAdminLocalData();
     void refreshCatalog();
     void fetchPublicPrivateSpaceApi()
       .then((info) => setPrivateSpaceInfo(info))
       .catch(() => {});
-
-    return () => {
-      setImageUrls((prev) => {
-        Object.values(prev).forEach((url) => URL.revokeObjectURL(url));
-        return {};
-      });
-    };
-  }, [refreshImageUrls, refreshCatalog]);
+  }, [refreshCatalog]);
 
   useEffect(() => {
     saveCart(cart);
@@ -208,8 +175,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     cart,
     customer,
     privateSpaceInfo,
-    imageUrls,
-    imagesReady,
     addToCart,
     updateCartQuantity,
     removeFromCart,
