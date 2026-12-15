@@ -322,20 +322,26 @@ export const Storefront: React.FC<StorefrontProps> = ({
             All ({categoryCounts.All})
           </button>
 
-          {PRODUCT_CATEGORIES.map((category) => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => setSelectedCategory(category)}
-              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                selectedCategory === category
-                  ? 'bg-[#7C2D12] text-white'
-                  : 'bg-[#F3EFE8] text-[#57534E] hover:text-[#1C1917] hover:bg-[#EAE3D7]'
-              }`}
-            >
-              {category} ({categoryCounts[category] || 0})
-            </button>
-          ))}
+          {PRODUCT_CATEGORIES.map((category) => {
+            const displayCount =
+              category === 'Private Space Booking' && !categoryCounts[category]
+                ? PRIVATE_SPACE_PHOTOS.length
+                : categoryCounts[category] || 0;
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setSelectedCategory(category)}
+                className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  selectedCategory === category
+                    ? 'bg-[#7C2D12] text-white'
+                    : 'bg-[#F3EFE8] text-[#57534E] hover:text-[#1C1917] hover:bg-[#EAE3D7]'
+                }`}
+              >
+                {category} ({displayCount})
+              </button>
+            );
+          })}
         </div>
 
         {/* Product Grid: 2 mobile, 3 tablet, 4 desktop */}
@@ -366,6 +372,44 @@ export const Storefront: React.FC<StorefrontProps> = ({
                 <Phone className="w-4 h-4 text-[#7C2D12]" />
                 <span>Call Now</span>
               </a>
+            </div>
+          </div>
+        ) : selectedCategory === 'Private Space Booking' && filteredProducts.length === 0 ? (
+          <div className="mt-6 space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {PRIVATE_SPACE_PHOTOS.map((photo, idx) => (
+                <article
+                  key={photo.src}
+                  className="bg-white border border-[#E7E0D5] rounded-xl overflow-hidden flex flex-col"
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#F3EFE8]">
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-medium text-[#7C2D12]">
+                        Private Space Booking · View {idx + 1} of {PRIVATE_SPACE_PHOTOS.length}
+                      </p>
+                      <h3 className="mt-1 text-sm font-semibold text-[#1C1917] leading-snug">
+                        {photo.alt}
+                      </h3>
+                    </div>
+                    <a
+                      href="#private-space"
+                      onClick={() => setActiveLoungePhoto(idx)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#7C2D12] hover:bg-[#9A3412] text-white text-xs font-semibold transition-colors"
+                    >
+                      <span>Book This Private Lounge</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         ) : filteredProducts.length === 0 ? (
@@ -423,6 +467,10 @@ export const Storefront: React.FC<StorefrontProps> = ({
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {CATEGORY_SECTIONS.map((sec) => {
             const count = categoryCounts[sec.name] || 0;
+            const badgeText =
+              sec.name === 'Private Space Booking' && count === 0
+                ? `${PRIVATE_SPACE_PHOTOS.length} photos`
+                : `${count} available`;
             return (
               <div
                 key={sec.id}
@@ -433,7 +481,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
                     <span className="font-medium text-[#7C2D12]">
                       {sec.eyebrow}
                     </span>
-                    <span className="tabular-nums">{count} available</span>
+                    <span className="tabular-nums">{badgeText}</span>
                   </div>
                   <h3 className="mt-2 font-display text-2xl font-semibold text-[#1C1917]">
                     {sec.name}
