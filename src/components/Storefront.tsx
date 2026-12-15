@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  CakeSlice,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -28,6 +29,7 @@ import {
   Product,
   ProductCategory,
 } from '../types/catalog';
+import { CustomCakeForm } from './CustomCakeForm';
 import { ProductCard } from './ProductCard';
 
 interface StorefrontProps {
@@ -52,6 +54,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
   const [loungeValidationError, setLoungeValidationError] = useState('');
   const [activeLoungePhoto, setActiveLoungePhoto] = useState(0);
   const [showMenuPoster, setShowMenuPoster] = useState(false);
+  const [showCustomCakeForm, setShowCustomCakeForm] = useState(true);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { All: availableProducts.length };
@@ -90,6 +93,9 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
   const jumpToCategoryCatalog = (category: 'All' | ProductCategory) => {
     setSelectedCategory(category);
+    if (category === 'Cakes & Customized Cakes') {
+      setShowCustomCakeForm(true);
+    }
     const el = document.getElementById('catalog');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -295,6 +301,15 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
             <button
               type="button"
+              onClick={() => jumpToCategoryCatalog('Cakes & Customized Cakes')}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-[#7C2D12] hover:bg-[#9A3412] rounded-lg text-white whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <CakeSlice className="w-4 h-4 shrink-0" />
+              <span>Custom Cake</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowMenuPoster(true)}
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E7E0D5] rounded-lg text-[#7C2D12] whitespace-nowrap transition-colors cursor-pointer"
             >
@@ -331,7 +346,12 @@ export const Storefront: React.FC<StorefrontProps> = ({
               <button
                 key={category}
                 type="button"
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => {
+                  setSelectedCategory(category);
+                  if (category === 'Cakes & Customized Cakes') {
+                    setShowCustomCakeForm(true);
+                  }
+                }}
                 className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   selectedCategory === category
                     ? 'bg-[#7C2D12] text-white'
@@ -343,6 +363,13 @@ export const Storefront: React.FC<StorefrontProps> = ({
             );
           })}
         </div>
+
+        {selectedCategory === 'Cakes & Customized Cakes' && (
+          <CustomCakeForm
+            isOpen={showCustomCakeForm}
+            onToggle={() => setShowCustomCakeForm((prev) => !prev)}
+          />
+        )}
 
         {/* Product Grid: 2 mobile, 3 tablet, 4 desktop */}
         {availableProducts.length === 0 ? (

@@ -91,3 +91,57 @@ export function buildWhatsAppOrderUrl(
   const message = buildWhatsAppOrderMessage(items, customer, shopName);
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
+
+export interface CustomCakeOrderPayload {
+  customerName: string;
+  customerPhone: string;
+  weight: string;
+  flavour: string;
+  cakeMessage: string;
+  deliveryDateNote: string;
+  customDetails: string;
+  photoFileName?: string | null;
+}
+
+export function buildCustomCakeInquiryMessage(
+  payload: CustomCakeOrderPayload,
+  shopName = 'SHRI GANPATI CAKE PALACE (श्री गणपति केक पैलेश)'
+): string {
+  const lines: string[] = [
+    `*Custom Cake Design Order — ${shopName}*`,
+    '',
+    `*Customer Name:* ${payload.customerName.trim() || 'Not provided'}`,
+    `*Phone Number:* ${payload.customerPhone.trim() || 'Not provided'}`,
+    `*Weight:* ${payload.weight.trim() || '1 Kg'}`,
+    `*Flavour:* ${payload.flavour.trim() || 'As discussed'}`,
+  ];
+
+  if (payload.cakeMessage.trim()) {
+    lines.push(`*Message on Cake:* ${payload.cakeMessage.trim()}`);
+  }
+  if (payload.deliveryDateNote.trim()) {
+    lines.push(`*Pickup / Delivery Date & Time:* ${payload.deliveryDateNote.trim()}`);
+  }
+  if (payload.customDetails.trim()) {
+    lines.push(`*Design / Custom Notes:* ${payload.customDetails.trim()}`);
+  }
+  if (payload.photoFileName) {
+    lines.push(
+      `*Reference Photo:* ${payload.photoFileName} (Sending photo in this WhatsApp chat)`
+    );
+  }
+
+  lines.push('');
+  lines.push('Please confirm design availability and price estimate.');
+  return lines.join('\n');
+}
+
+export function buildCustomCakeInquiryUrl(
+  whatsappNumber: string,
+  payload: CustomCakeOrderPayload,
+  shopName?: string
+): string {
+  const digits = normalizeWhatsAppDigits(whatsappNumber);
+  const message = buildCustomCakeInquiryMessage(payload, shopName);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
